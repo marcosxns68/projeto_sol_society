@@ -48,6 +48,17 @@ jobs:
       - name: Confirmar site publicado
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 5 --max-time 30 \
-            "https://society.sutoorii.com/?sha=$GITHUB_SHA" -o /tmp/society-live.html
-          cmp index.html /tmp/society-live.html
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --max-time 30 \
+              -H 'Cache-Control: no-cache' \
+              "https://society.sutoorii.com/?sha=$GITHUB_SHA&check=$attempt" -o /tmp/society-live.html \
+              && cmp -s index.html /tmp/society-live.html; then
+              cmp index.html /tmp/society-live.html
+              echo "Publicação confirmada: HTML idêntico ao commit."
+              exit 0
+            fi
+            echo "Aguardando atualização da página ($attempt/12)."
+            sleep 5
+          done
+          echo "::error::O HTML publicado não corresponde ao commit."
+          exit 1
