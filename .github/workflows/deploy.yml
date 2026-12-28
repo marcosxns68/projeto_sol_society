@@ -1,64 +1,114 @@
-name: Publicar Society na Hostoo
-
+name: Validar e publicar Society na Hostoo
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: society-hostoo-production
+  group: society-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
-  deploy:
-    name: Publicar site via FTPS
-    if: github.ref == 'refs/heads/main'
+  validate:
+    name: Validar Society
     runs-on: ubuntu-latest
     steps:
-      - name: Obter arquivos do site
-        uses: actions/checkout@v4
-
-      - name: Validar arquivo publico
+      - uses: actions/checkout@v4
+      - name: Verificar PHP, catálogo e identidade
         run: |
           set -euo pipefail
+          find . -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/catalog.php
+          php tests/identity.php
+          node --check assets/site.js
           test -s index.html
           grep -q 'Sutoorii Society' index.html
-
+          grep -q 'id="profile-strip"' index.html
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    name: Publicar Society via FTPS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Validar identidade TLS Hostoo
         run: |
           set -euo pipefail
           test "$(getent ahostsv4 ftp.sutoorii.com | awk 'NR==1 {print $1}')" = 108.181.92.77
           timeout 20 openssl s_client -starttls ftp -connect 108.181.92.77:21 -servername server-web21.dal.pz.samtooweb.com -verify_hostname server-web21.dal.pz.samtooweb.com -verify_return_error </dev/null >/tmp/ftps-check.txt 2>&1
           grep -q 'Verify return code: 0 (ok)' /tmp/ftps-check.txt
-
-      - name: Publicar Society na Hostoo
+      - name: Instalar bloqueio de diretórios privados
         env:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$FTP_PASSWORD"
-          curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 120 \
-            --resolve server-web21.dal.pz.samtooweb.com:21:108.181.92.77 \
-            --user "societydeploy@sutoorii.com:$FTP_PASSWORD" \
-            --upload-file index.html ftp://server-web21.dal.pz.samtooweb.com/index.html
-
-      - name: Confirmar site publicado
-        run: |
-          set -euo pipefail
-          for attempt in $(seq 1 12); do
-            if curl --fail --silent --show-error --max-time 30 \
-              -H 'Cache-Control: no-cache' \
-              "https://society.sutoorii.com/?sha=$GITHUB_SHA&check=$attempt" -o /tmp/society-live.html \
-              && cmp -s index.html /tmp/society-live.html; then
-              cmp index.html /tmp/society-live.html
-              echo "Publicação confirmada: HTML idêntico ao commit."
-              exit 0
-            fi
-            echo "Aguardando atualização da página ($attempt/12)."
+          for file in _society_private/.htaccess _society_private/guard.txt lib/.htaccess; do
+            curl --fail --silent --show-error --ssl-reqd --ftp-create-dirs --connect-timeout 20 --max-time 120 --resolve server-web21.dal.pz.samtooweb.com:21:108.181.92.77 --user "societydeploy@sutoorii.com:$FTP_PASSWORD" --upload-file "$file" "ftp://server-web21.dal.pz.samtooweb.com/$file"
+          done
+          curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 60 --resolve server-web21.dal.pz.samtooweb.com:21:108.181.92.77 --user "societydeploy@sutoorii.com:$FTP_PASSWORD" "ftp://server-web21.dal.pz.samtooweb.com/_society_private/guard.txt" -o /tmp/society-guard.txt
+          cmp _society_private/guard.txt /tmp/society-guard.txt
+          for attempt in $(seq 1 8); do
+            code=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "https://society.sutoorii.com/_society_private/guard.txt?sha=$GITHUB_SHA&check=$attempt")
+            if [ "$code" = 403 ]; then exit 0; fi
             sleep 5
           done
-          echo "::error::O HTML publicado não corresponde ao commit."
+          echo "::error::Diretório privado não retornou 403. Configuração não enviada."
           exit 1
+      - name: Gerar e enviar configuração protegida
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          SOCIETY_ADMIN_EMAIL: ${{ vars.SOCIETY_ADMIN_EMAIL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for key in DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD; do
+            if [ -z "${!key}" ]; then echo "::error::Secret $key ausente"; exit 1; fi
+          done
+          php -r '$c=["host"=>getenv("DB_HOST"),"port"=>getenv("DB_PORT"),"database"=>getenv("DB_DATABASE"),"username"=>getenv("DB_USERNAME"),"password"=>getenv("DB_PASSWORD"),"admins"=>array_filter(array_map("trim",explode(",",getenv("SOCIETY_ADMIN_EMAIL")?:"marcos@sutoorii.com")))];file_put_contents("/tmp/society-config.php","<?php return ".var_export($c,true).";\n");'
+          curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 120 --resolve server-web21.dal.pz.samtooweb.com:21:108.181.92.77 --user "societydeploy@sutoorii.com:$FTP_PASSWORD" --upload-file /tmp/society-config.php ftp://server-web21.dal.pz.samtooweb.com/_society_private/config.php
+          rm -f /tmp/society-config.php
+      - name: Publicar backend e recursos visuais
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for file in lib/catalog.php lib/storage.php lib/identity.php catalog.php admin.php assets/admin.css assets/site.css assets/site.js assets/brand.svg; do
+            curl --fail --silent --show-error --ssl-reqd --ftp-create-dirs --connect-timeout 20 --max-time 120 --resolve server-web21.dal.pz.samtooweb.com:21:108.181.92.77 --user "societydeploy@sutoorii.com:$FTP_PASSWORD" --upload-file "$file" "ftp://server-web21.dal.pz.samtooweb.com/$file"
+          done
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --max-time 30 "https://society.sutoorii.com/catalog.php?sha=$GITHUB_SHA&check=$attempt" -o /tmp/society-catalog.json && php -r '$d=json_decode(file_get_contents("/tmp/society-catalog.json"),true);exit(isset($d["offers"],$d["profiles"])&&is_array($d["offers"])&&is_array($d["profiles"])?0:1);'; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::Catálogo indisponível; página pública anterior preservada."
+          exit 1
+      - name: Publicar nova vitrine
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 120 --resolve server-web21.dal.pz.samtooweb.com:21:108.181.92.77 --user "societydeploy@sutoorii.com:$FTP_PASSWORD" --upload-file index.html ftp://server-web21.dal.pz.samtooweb.com/index.html
+      - name: Verificar vitrine e área administrativa
+        run: |
+          set -euo pipefail
+          for file in index.html assets/site.css assets/site.js assets/admin.css assets/brand.svg; do
+            ok=0
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error --max-time 30 -H 'Cache-Control: no-cache' "https://society.sutoorii.com/$file?sha=$GITHUB_SHA&check=$attempt" -o /tmp/society-live && cmp -s "$file" /tmp/society-live; then ok=1; break; fi
+              sleep 5
+            done
+            test "$ok" = 1
+          done
+          curl --fail --silent --show-error --max-time 30 "https://society.sutoorii.com/admin.php?sha=$GITHUB_SHA" -o /tmp/society-admin.html
+          grep -q 'Entrar com Sutoorii Tickets' /tmp/society-admin.html
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' 'https://society.sutoorii.com/_society_private/config.php')" = 403
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' 'https://society.sutoorii.com/lib/storage.php')" = 403
+          curl --fail --silent --show-error --max-time 30 'https://society.sutoorii.com/' -o /tmp/society-home.html
+          cmp index.html /tmp/society-home.html

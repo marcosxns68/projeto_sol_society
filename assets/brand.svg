@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Society">
+<rect x="6" y="6" width="116" height="116" rx="25" fill="#5233a5"/>
+<path d="M87 37H56c-12 0-21 8-21 18 0 9 7 14 18 17l20 5c5 1 7 3 7 6 0 4-4 7-10 7H40v11h31c13 0 22-7 22-19 0-9-7-15-18-18l-20-5c-5-1-7-3-7-6 0-4 3-6 9-6h30z" fill="#fff"/>
+<circle cx="94" cy="37" r="4" fill="#c2a8fc"/>
+</svg>
