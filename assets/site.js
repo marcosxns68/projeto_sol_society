@@ -1,12 +1,13 @@
 'use strict';
 const el=(tag,klass,text)=>{const x=document.createElement(tag);if(klass)x.className=klass;if(text!==undefined)x.textContent=text;return x};
-const emailLink=(name)=>'mailto:contato@sutoorii.com?subject='+encodeURIComponent('Society - '+name);
+const whatsappLink=(name,kind)=>'https://wa.me/551530420082?text='+encodeURIComponent('Olá! Tenho interesse '+(kind==='monthly'?'no plano ':'no serviço ')+name+' da Sutoorii Society. Gostaria de mais informações.');
+const setContact=(a,name,kind)=>{a.href=whatsappLink(name,kind);a.target='_blank';a.rel='noopener noreferrer';return a};
 const money=(c)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:c%100===0?0:2,minimumFractionDigits:c%100===0?0:2}).format(c/100);
 const nav=document.querySelector('#main-nav'),toggle=document.querySelector('.menu-toggle');
 toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));nav.classList.toggle('open',open)});
 nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{toggle.setAttribute('aria-expanded','false');nav.classList.remove('open')}));
-function button(name,isPrimary,txt){const a=el('a',isPrimary?'button primary':'button secondary',txt);a.href=emailLink(name);return a;}
-function offer(r){const card=el('article','offer'),desc=el('div'),end=el('div','offer-end'),price=el('strong','',money(r.price_cents));if(r.from)price.prepend(el('small','','A partir de'));desc.append(el('h3','',r.name),el('p','',r.description));const a=el('a','simple-link','Conversar →');a.href=emailLink(r.name);end.append(price,a);card.append(desc,end);return card;}
+function button(name,isPrimary,txt){const a=el('a',isPrimary?'button primary':'button secondary',txt);return setContact(a,name,'monthly');}
+function offer(r){const card=el('article','offer'),desc=el('div'),end=el('div','offer-end'),price=el('strong','',money(r.price_cents));if(r.from)price.prepend(el('small','','A partir de'));desc.append(el('h3','',r.name),el('p','',r.description));const a=el('a','simple-link','Conversar →');setContact(a,r.name,'oneoff');end.append(price,a);card.append(desc,end);return card;}
 function plan(r){const card=el('article',r.featured?'plan featured':'plan');card.append(el('p','plan-kicker',(r.featured?'DESTAQUE':r.name.toUpperCase())),el('h3','',r.name),el('p','',r.description));const price=el('strong','plan-price',money(r.price_cents));if(r.from)price.prepend(el('small','','A partir de '));price.append(el('small','',' /mês'));const ul=el('ul');r.features.forEach(f=>ul.append(el('li','',f)));card.append(price,ul,button(r.name,r.featured,'Tenho interesse →'));return card;}
 function profile(r){const a=el('a','profile-card');a.href='https://www.instagram.com/'+encodeURIComponent(r.handle)+'/';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Abrir @'+r.handle+' no Instagram');const label=el('span','profile-name','@'+r.handle);label.append(el('span','profile-small','Instagram'));a.append(el('span','profile-mark','@'),label,el('span','profile-arrow','→'));return a;}
 const strip=document.querySelector('#profile-strip'),controls=document.querySelector('#profile-controls');
