@@ -7,9 +7,9 @@ function identity_request(string $action,array $data):?array {
  if(!is_string($body)||$code!==200)return null;
  $response=json_decode($body,true);return is_array($response)?$response:null;
 }
-function admin_allowed(?array $id,array $admins):bool{
+function admin_allowed(?array $id):bool{
  if(!$id||!isset($id['id'],$id['email'],$id['name'])||!is_scalar($id['id'])||!is_string($id['email'])||!is_string($id['name']))return false;
- return in_array(strtolower($id['email']),array_map('strtolower',$admins),true);
+ return ($id['society_admin']??null)===true && str_ends_with(strtolower($id['email']),'@sutoorii.com');
 }
 function valid_hex(mixed $v):bool{return is_string($v)&&preg_match('/\A[a-f0-9]{64}\z/D',$v)===1;}
-function valid_exchange(?array $r,array $admins):bool{return admin_allowed($r,$admins)&&valid_hex($r['token']??null)&&isset($r['expires_at'])&&is_int($r['expires_at'])&&$r['expires_at']>time()&&$r['expires_at']<=time()+8*3600+60;}
+function valid_exchange(?array $r):bool{return admin_allowed($r)&&valid_hex($r['token']??null)&&isset($r['expires_at'])&&is_int($r['expires_at'])&&$r['expires_at']>time()&&$r['expires_at']<=time()+8*3600+60;}
