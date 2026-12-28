@@ -17,3 +17,5 @@
 footer{padding-bottom:80px}
 @media(max-width:480px){.whatsapp-float{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));padding:10px 12px;gap:8px;min-height:52px}.whatsapp-float svg{width:26px;height:26px}}
 @media(prefers-reduced-motion:reduce){.whatsapp-float{animation:none}}
+
+.brand img{border-radius:8px;flex:none;object-fit:contain}

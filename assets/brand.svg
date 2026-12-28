@@ -1,5 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Society">
-<rect x="6" y="6" width="116" height="116" rx="25" fill="#5233a5"/>
-<path d="M87 37H56c-12 0-21 8-21 18 0 9 7 14 18 17l20 5c5 1 7 3 7 6 0 4-4 7-10 7H40v11h31c13 0 22-7 22-19 0-9-7-15-18-18l-20-5c-5-1-7-3-7-6 0-4 3-6 9-6h30z" fill="#fff"/>
-<circle cx="94" cy="37" r="4" fill="#c2a8fc"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Sutoorii Society</title>
+<desc id="desc">Claquete de cinema com símbolo de reprodução, em fundo roxo.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#846CFF"/><stop offset=".52" stop-color="#5B43E8"/><stop offset="1" stop-color="#30209A"/></linearGradient>
+  <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9E5FF"/></linearGradient>
+  <linearGradient id="clap" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F1ECFF"/><stop offset="1" stop-color="#BDAEFF"/></linearGradient>
+  <clipPath id="topclip"><rect x="126" y="150" width="258" height="50" rx="14"/></clipPath>
+  <clipPath id="barclip"><rect x="126" y="205" width="260" height="47" rx="12"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<path d="M0 0H512V64C340 25 123 104 0 190Z" fill="#FFFFFF" opacity=".045"/>
+<!-- open clapper, in the same lilac-and-white family as the other apps -->
+<g transform="rotate(-13 134 200)">
+ <rect x="126" y="159" width="258" height="50" rx="14" fill="#241471" opacity=".20"/>
+ <rect x="126" y="150" width="258" height="50" rx="14" fill="url(#clap)"/>
+ <g clip-path="url(#topclip)" fill="#FFFFFF"><path d="M151 147H183L223 203H191Z"/><path d="M239 147H271L311 203H279Z"/><path d="M327 147H359L399 203H367Z"/></g>
+</g>
+<rect x="126" y="209" width="260" height="162" rx="27" fill="#241471" opacity=".26"/>
+<rect x="126" y="198" width="260" height="162" rx="27" fill="url(#paper)"/>
+<rect x="126" y="205" width="260" height="47" rx="12" fill="#9D86FF"/>
+<g clip-path="url(#barclip)" fill="#F8F5FF"><path d="M167 201H201L165 256H131Z"/><path d="M252 201H286L250 256H216Z"/><path d="M337 201H371L335 256H301Z"/></g>
+<circle cx="139" cy="225" r="7" fill="#5134D2"/>
+<rect x="155" y="268" width="202" height="72" rx="19" fill="#E1D7FF"/>
+<path d="M244 285Q240 282 240 288V320Q240 326 245 323L273 307Q278 304 273 301Z" fill="#5134D2"/>
+<path d="M176 284H197M176 297H190M316 311H336M323 324H336" stroke="#A18BFF" stroke-width="7" stroke-linecap="round"/>
 </svg>
