@@ -5,7 +5,7 @@ O site apresenta serviços audiovisuais, gestão de Instagram e estratégia; nã
 
 ## Gestão
 
-Acesse /admin.php e autentique-se no Sutoorii Tickets. O acesso depende de identidade interna verificada, autorização pelo Tickets e lista administrativa própria do Society. Configure a variável de repositório SOCIETY_ADMIN_EMAIL com os e-mails autorizados, separados por vírgula (padrão marcos@sutoorii.com).
+Acesse /admin.php e autentique-se no Sutoorii Tickets. O acesso depende de identidade interna verificada e da permissão individual `society.manage` (Acesso administrativo à Society) no Tickets. O Tickets confirma essa autorização em cada sessão; não é mais necessário editar uma lista de e-mails no GitHub. Revogue a permissão no cadastro do usuário para cortar o acesso.
 Os dados do catálogo são armazenados no banco Society, sem copiar o banco de usuários Tickets. O cadastro de clientes usa somente o @ do perfil Instagram, sem coletar posts ou métricas. Cada perfil publicado abre a conta do Instagram.
 
 ## Deploy
